@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="th" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cafe De Sobsoi - Premium Order System</title>
+    <!-- Frameworks -->
+    <script src="https://cdn.tailwindcss.com/3.4.1"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,700&family=Sarabun:wght@300;400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root { --moss: #3a5a40; --cream: #fefae0; --gold: #bc6c25; --bark: #283618; }
+        body { font-family: 'Sarabun', sans-serif; background: #f8f9fa; display: flex; justify-content: center; min-height: 100vh; }
+        .font-display { font-family: 'Playfair Display', serif; }
+        #app { max-width: 480px; width: 100%; background: #ffffff; box-shadow: 0 20px 50px rgba(0,0,0,0.1); position: relative; display: flex; flex-direction: column; overflow: hidden; }
+        
+        /* Design Elements */
+        .header-gradient { background: linear-gradient(rgba(0,0,0,0.4), rgba(0,0,0,0.4)), url('https://images.unsplash.com/photo-1459755486867-b55449bb39ff?q=80&w=1000&auto=format&fit=crop'); background-size: cover; background-position: center; }
+        .glass { background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(10px); }
+        .tab-active { color: var(--moss); border-bottom: 3px solid var(--moss); font-weight: 700; }
+        .menu-card { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); border: 1px solid #f1f1f1; }
+        .menu-card:active { transform: scale(0.96); background: #f9f9f9; }
+        
+        /* Animations */
+        @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+        .animate-slide-up { animation: slideUp 0.4s ease-out; }
+    </style>
+</head>
+<body class="antialiased">
+    <div id="app">
+        <!-- Header -->
+        <header class="header-gradient p-6 pb-12 text-white relative">
+            <div class="flex justify-between items-start relative z-10">
+                <div>
+                    <h1 class="font-display text-3xl italic leading-tight">Cafe 'De Sobsoi</h1>
+                    <p class="text-[10px] tracking-[0.2em] uppercase opacity-90 font-light">The Soul of Mae Hong Son</p>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="showTab('orders')" class="p-2 glass rounded-full text-zinc-800 relative">
+                        <i data-lucide="shopping-bag" class="w-5 h-5"></i>
+                        <span id="badge" class="absolute -top-1 -right-1 bg-orange-600 text-white text-[9px] w-4 h-4 rounded-full flex items-center justify-center hidden font-bold">0</span>
+                    </button>
+                    <button onclick="openAdmin()" class="p-2 glass rounded-full text-zinc-800"><i data-lucide="bar-chart-3" class="w-5 h-5"></i></button>
+                </div>
+            </div>
+            
+            <!-- Seasonal Promo -->
+            <div class="mt-6 glass rounded-[24px] p-4 text-zinc-800 flex items-center gap-4 shadow-lg border border-white/50">
+                <div class="w-12 h-12 bg-moss text-white rounded-2xl flex items-center justify-center text-xl">🥭</div>
+                <div class="flex-1">
+                    <p class="text-[10px] uppercase font-bold text-moss opacity-70">ผลไม้ประจำฤดู</p>
+                    <p class="text-sm font-bold">มะม่วงสุก & มะยงชิด</p>
+                </div>
+                <span class="text-[10px] bg-white px-2 py-1 rounded-full font-bold shadow-sm">หน้าร้อน</span>
+            </div>
+        </header>
+
+        <!-- Navigation Tabs -->
+        <nav class="flex border-b sticky top-0 z-40 bg-white/95 backdrop-blur-md shadow-sm">
+            <button onclick="showTab('menu')" id="btn-menu" class="flex-1 py-4 text-xs font-bold tracking-widest tab-active uppercase">เมนู</button>
+            <button onclick="showTab('orders')" id="btn-orders" class="flex-1 py-4 text-xs font-bold tracking-widest text-zinc-400 uppercase">ออเดอร์</button>
+        </nav>
+
+        <!-- Content Area -->
+        <main class="flex-1 overflow-auto bg-[#fafafa]">
+            <!-- Menu Page -->
+            <section id="page-menu" class="p-5 space-y-8">
+                <div>
+                    <div class="flex items-center gap-3 mb-5 px-2">
+                        <div class="h-px flex-1 bg-zinc-200"></div>
+                        <h3 class="font-display italic text-zinc-400 text-sm">Coffee Selection</h3>
+                        <div class="h-px flex-1 bg-zinc-200"></div>
+                    </div>
+                    <div id="grid-coffee" class="grid grid-cols-1 gap-4"></div>
+                </div>
+                <div>
+                    <div class="flex items-center gap-3 mb-5 px-2">
+                        <div class="h-px flex-1 bg-zinc-200"></div>
+                        <h3 class="font-display italic text-zinc-400 text-sm">Refreshments</h3>
+                        <div class="h-px flex-1 bg-zinc-200"></div>
+                    </div>
+                    <div id="grid-other" class="grid grid-cols-1 gap-4"></div>
+                </div>
+            </section>
+
+            <!-- User History Page -->
+            <section id="page-orders" class="p-6 hidden animate-fade-in">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="font-display text-2xl italic">Recent Orders</h3>
+                    <button onclick="clearHistory()" class="text-[10px] text-red-500 font-bold uppercase tracking-tighter">ล้างประวัติ</button>
+                </div>
+                <div id="cart-list" class="space-y-4"></div>
+                <div id="cart-empty" class="text-center py-20">
+                    <div class="w-16 h-16 bg-zinc-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i data-lucide="coffee" class="text-zinc-300 w-8 h-8"></i>
+                    </div>
+                    <p class="text-zinc-400 text-sm">ยังไม่มีรายการสั่งซื้อในเครื่องนี้</p>
+                </div>
+            </section>
+        </main>
+
+        <!-- Order Modal (Slide up) -->
+        <div id="order-modal" class="fixed inset-0 z-[100] bg-black/60 hidden flex items-end">
+            <div class="bg-white w-full rounded-t-[40px] p-8 space-y-8 animate-slide-up shadow-2xl">
+                <div class="flex justify-between items-center">
+                    <h3 id="m-title" class="font-display text-3xl italic text-zinc-800">Menu Name</h3>
+                    <button onclick="closeModal()" class="p-2 bg-zinc-100 rounded-full"><i data-lucide="x" class="w-5 h-5"></i></button>
+                </div>
+                
+                <div class="space-y-6">
+                    <!-- Temperature Selection -->
+                    <div id="type-select" class="flex gap-3"></div>
+
+                    <!-- Sweetness Level -->
+                    <div>
+                        <label class="text-[10px] font-bold text-zinc-400 uppercase tracking-[0.2em] mb-3 block">ความหวาน</label>
+                        <div class="grid grid-cols-4 gap-2">
+                            <button onclick="selSweet('0%')" class="s-btn py-3 border border-zinc-100 rounded-2xl text-xs font-bold transition-all">0%</button>
+                            <button onclick="selSweet('30%')" class="s-btn py-3 border border-zinc-100 rounded-2xl text-xs font-bold transition-all">30%</button>
+                            <button onclick="selSweet('50%')" class="s-btn py-3 border border-zinc-100 rounded-2xl text-xs font-bold transition-all">50%</button>
+                            <button onclick="selSweet('70%')" class="s-btn py-3 border border-zinc-100 rounded-2xl text-xs font-bold transition-all">70%</button>
+                        </div>
+                    </div>
+
+                    <!-- Extra Shot (Only for Coffee) -->
+                    <div id="coffee-option" class="hidden p-5 bg-zinc-50 rounded-[24px] border border-zinc-100 flex justify-between items-center">
+                        <div class="flex items-center gap-3">
+                            <i data-lucide="plus-circle" class="text-moss w-5 h-5"></i>
+                            <div>
+                                <p class="text-xs font-bold text-zinc-800">Extra Espresso Shot</p>
+                                <p class="text-[10px] text-moss">+10 THB</p>
+                            </div>
+                        </div>
+                        <input type="checkbox" id="extra-shot" class="w-6 h-6 accent-moss rounded-md" onchange="calcTotal()">
+                    </div>
+
+                    <!-- Submit Button -->
+                    <button id="add-to-cart-btn" onclick="submitOrder()" class="w-full py-5 bg-moss text-white rounded-[24px] font-bold text-sm shadow-xl flex justify-between px-10 transition-all hover:bg-emerald-900 active:scale-95">
+                        <span id="btn-text">ยืนยันออเดอร์</span>
+                        <span id="modal-price" class="font-display italic text-lg">฿0</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Admin Dashboard -->
+        <div id="admin-panel" class="fixed inset-0 z-[200] bg-[#f8f9fa] hidden flex flex-col">
+            <header class="bg-zinc-900 p-6 text-white flex justify-between items-center shadow-lg">
+                <h2 class="font-display text-xl">Manager Portal</h2>
+                <button onclick="closeAdmin()" class="px-4 py-2 bg-zinc-800 rounded-xl text-xs font-bold">Close</button>
+            </header>
+            
+            <div class="flex-1 overflow-auto p-6 space-y-8">
+                <!-- Sales Analytics -->
+                <div class="space-y-4">
+                    <h3 class="text-[10px] font-bold text-zinc-400 uppercase tracking-widest px-2">ยอดขายสรุป</h3>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="bg-moss p-5 rounded-[28px] text-white shadow-md">
+                            <p class="text-[10px] opacity-70 uppercase mb-1">วันนี้</p>
+                            <p id="sales-day" class="text-3xl font-display font-bold italic">฿0</p>
+                        </div>
+                        <div class="bg-white p-5 rounded-[28px] text-zinc-800 shadow-sm border border-zinc-100">
+                            <p class="text-[10px] text-zinc-400 uppercase mb-1">สัปดาห์นี้</p>
+                            <p id="sales-week" class="text-2xl font-display font-bold">฿0</p>
+                        </div>
+                        <div class="bg-white p-5 rounded-[28px] text-zinc-800 shadow-sm border border-zinc-100">
+                            <p class="text-[10px] text-zinc-400 uppercase mb-1">เดือนนี้</p>
+                            <p id="sales-month" class="text-2xl font-display font-bold">฿0</p>
+                        </div>
+                        <div class="bg-white p-5 rounded-[28px] text-zinc-800 shadow-sm border border-zinc-100">
+                            <p class="text-[10px] text-zinc-400 uppercase mb-1">ปีนี้</p>
+                            <p id="sales-year" class="text-2xl font-display font-bold">฿0</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Menu & Price Editor -->
+                <div>
+                    <div class="flex justify-between items-center mb-4 px-2">
+                        <h3 class="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">จัดการเมนูและราคา</h3>
+                        <button onclick="addNewMenuItem()" class="text-xs bg-zinc-900 text-white px-4 py-2 rounded-full font-bold">+ เพิ่มเมนู</button>
+                    </div>
+                    <div id="admin-menu-list" class="space-y-3"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. CONFIGURATION ---
+        // วางลิงก์ Google Apps Script URL ของคุณที่นี่
+        const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/library/d/1crqE8IXs7Gs2mzd4na6o3Nh-PFcUyDwx96t832C3dbsUH_LCpqmJAnuA/4'; 
+
+        const DEFAULT_MENU = [
+            { id: 1, name: 'เอสเพรสโซ่', cat: 'coffee', pHot: 25, pCold: 30, pBlend: 35, img: 'https://images.unsplash.com/photo-1510591509098-f4fdc6d0ff04?w=200' },
+            { id: 2, name: 'อเมริกาโน่', cat: 'coffee', pHot: 25, pCold: 30, pBlend: 35, img: 'https://images.unsplash.com/photo-1551030173-1d2056c44915?w=200' },
+            { id: 3, name: 'คาปูชิโน่', cat: 'coffee', pHot: 25, pCold: 30, pBlend: 35, img: 'https://images.unsplash.com/photo-1534778101976-62847782c213?w=200' },
+            { id: 4, name: 'ลาเต้', cat: 'coffee', pHot: 25, pCold: 30, pBlend: 35, img: 'https://images.unsplash.com/photo-1570968915860-54d5c301fa9f?w=200' },
+            { id: 5, name: 'อเมริกาโน่-ส้ม/น้ำผึ้ง', cat: 'coffee', pHot: 35, pCold: 40, pBlend: 45, img: 'https://images.unsplash.com/photo-1594631252845-29fc4586c3d7?w=200' },
+            { id: 6, name: 'มอคค่า', cat: 'coffee', pHot: 25, pCold: 30, pBlend: 35, img: 'https://images.unsplash.com/photo-1596078841242-12f73dc697c6?w=200' },
+            { id: 7, name: 'โอวัลตีน', cat: 'other', pHot: 25, pCold: 30, pBlend: 35, img: 'https://images.unsplash.com/photo-1544787210-222ca3ef5b9f?w=200' },
+            { id: 8, name: 'นมเย็น / นมสด', cat: 'other', pHot: 25, pCold: 30, pBlend: 35, img: 'https://images.unsplash.com/photo-1550583724-125581fe2f83?w=200' },
+            { id: 9, name: 'ชาเขียว', cat: 'other', pHot: 25, pCold: 30, pBlend: 35, img: 'https://images.unsplash.com/photo-1571935441005-2410a54460d3?w=200' },
+            { id: 10, name: 'ชาไทย', cat: 'other', pHot: 25, pCold: 30, pBlend: 35, img: 'https://images.unsplash.com/photo-1594911772125-07fc7a2d8d9f?w=200' },
+            { id: 11, name: 'นมชมพู', cat: 'other', pHot: 25, pCold: 30, pBlend: 35, img: 'https://images.unsplash.com/photo-1461023058943-07fcbe16d735?w=200' }
+        ];
+
+        // --- 2. STATE ---
+        let menu = JSON.parse(localStorage.getItem('sobsoi_v4_menu')) || DEFAULT_MENU;
+        let orders = JSON.parse(localStorage.getItem('sobsoi_v4_sales')) || [];
+        let currentItem = null;
+        let selection = { type: 'เย็น', basePrice: 0, price: 0, sweet: '70%', extra: false };
+
+        // --- 3. INIT ---
+        function init() {
+            renderMenu();
+            renderOrders();
+            lucide.createIcons();
+        }
+
+        // --- 4. CORE FUNCTIONS ---
+        function renderMenu() {
+            const coffeeGrid = document.getElementById('grid-coffee');
+            const otherGrid = document.getElementById('grid-other');
+            coffeeGrid.innerHTML = ''; otherGrid.innerHTML = '';
+
+            menu.forEach(m => {
+                const card = `
+                    <div onclick="openModal(${m.id})" class="menu-card bg-white p-3 rounded-[28px] shadow-sm flex items-center gap-4 cursor-pointer">
+                        <img src="${m.img}" onerror="this.src='https://cdn-icons-png.flaticon.com/512/3127/3127450.png'" class="w-20 h-20 rounded-[22px] object-cover bg-zinc-50">
+                        <div class="flex-1">
+                            <h4 class="font-bold text-zinc-800 text-sm">${m.name}</h4>
+                            <p class="text-[9px] text-zinc-400 font-bold tracking-widest mt-1">Starting from ฿${m.pHot}</p>
+                        </div>
+                        <div class="mr-3 w-8 h-8 bg-zinc-50 rounded-full flex items-center justify-center"><i data-lucide="plus" class="w-4 h-4 text-moss"></i></div>
+                    </div>
+                `;
+                if (m.cat === 'coffee') coffeeGrid.innerHTML += card;
+                else otherGrid.innerHTML += card;
+            });
+            lucide.createIcons();
+        }
+
+        function openModal(id) {
+            currentItem = menu.find(m => m.id === id);
+            document.getElementById('m-title').innerText = currentItem.name;
+            document.getElementById('coffee-option').classList.toggle('hidden', currentItem.cat !== 'coffee');
+            document.getElementById('extra-shot').checked = false;
+
+            const types = [
+                {l: 'ร้อน', p: currentItem.pHot},
+                {l: 'เย็น', p: currentItem.pCold},
+                {l: 'ปั่น', p: currentItem.pBlend}
+            ];
+            
+            document.getElementById('type-select').innerHTML = types.map(t => `
+                <button onclick="selType('${t.l}', ${t.p})" class="t-btn flex-1 py-4 border border-zinc-100 rounded-2xl text-xs font-bold transition-all">
+                    ${t.l} ฿${t.p}
+                </button>
+            `).join('');
+
+            selType('เย็น', currentItem.pCold);
+            selSweet('70%');
+            document.getElementById('order-modal').classList.remove('hidden');
+        }
+
+        function selType(l, p) {
+            selection.type = l;
+            selection.basePrice = p;
+            document.querySelectorAll('.t-btn').forEach(b => {
+                b.classList.remove('bg-moss', 'text-white', 'border-moss', 'shadow-md');
+                if (b.innerText.includes(l)) b.classList.add('bg-moss', 'text-white', 'border-moss', 'shadow-md');
+            });
+            calcTotal();
+        }
+
+        function selSweet(val) {
+            selection.sweet = val;
+            document.querySelectorAll('.s-btn').forEach(b => {
+                b.classList.remove('bg-moss', 'text-white', 'border-moss', 'shadow-sm');
+                if (b.innerText === val) b.classList.add('bg-moss', 'text-white', 'border-moss', 'shadow-sm');
+            });
+        }
+
+        function calcTotal() {
+            let total = selection.basePrice;
+            if (document.getElementById('extra-shot').checked) total += 10;
+            selection.price = total;
+            document.getElementById('modal-price').innerText = `฿${total}`;
+        }
+
+        async function submitOrder() {
+            const btn = document.getElementById('add-to-cart-btn');
+            const btnTxt = document.getElementById('btn-text');
+            
+            const orderData = {
+                date: new Date().toLocaleString('th-TH'),
+                name: currentItem.name,
+                type: selection.type,
+                sweet: selection.sweet,
+                extra: document.getElementById('extra-shot').checked,
+                price: selection.price
+            };
+
+            // UI Feedback
+            btn.disabled = true;
+            btnTxt.innerText = "กำลังสั่ง...";
+
+            // 1. ส่งข้อมูลไป Google Sheets (ถ้ามีการตั้งค่า URL)
+            if (GOOGLE_SCRIPT_URL.includes('AKfy')) {
+                try {
+                    await fetch(GOOGLE_SCRIPT_URL, {
+                        method: 'POST',
+                        mode: 'no-cors',
+                        body: JSON.stringify(orderData)
+                    });
+                } catch (e) { console.error('Sheet Error', e); }
+            }
+
+            // 2. บันทึก Local และปิด Modal
+            orders.push({ ...orderData, id: Date.now() });
+            save();
+            renderOrders();
+            closeModal();
+            
+            btn.disabled = false;
+            btnTxt.innerText = "ยืนยันออเดอร์";
+            alert('บันทึกออเดอร์สำเร็จ!');
+        }
+
+        function renderOrders() {
+            const list = document.getElementById('cart-list');
+            const badge = document.getElementById('badge');
+            const today = orders.filter(o => o.date.includes(new Date().toLocaleDateString('th-TH')));
+
+            badge.innerText = today.length;
+            badge.classList.toggle('hidden', today.length === 0);
+            document.getElementById('cart-empty').classList.toggle('hidden', today.length > 0);
+
+            list.innerHTML = today.reverse().map(o => `
+                <div class="bg-white p-4 rounded-[24px] border border-zinc-100 shadow-sm flex justify-between items-center">
+                    <div>
+                        <p class="font-bold text-sm text-zinc-800">${o.name} <span class="text-moss text-[10px] ml-1 uppercase">${o.type}</span></p>
+                        <p class="text-[10px] text-zinc-400">หวาน ${o.sweet} ${o.extra ? '• เพิ่มช็อต' : ''}</p>
+                    </div>
+                    <p class="font-display font-bold text-lg italic">฿${o.price}</p>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        // --- 5. ADMIN SUITE ---
+        function openAdmin() {
+            const p = prompt("Manager Key:");
+            if (p === "5782") {
+                document.getElementById('admin-panel').classList.remove('hidden');
+                updateAdminDashboard();
+            }
+        }
+
+        function updateAdminDashboard() {
+            const now = new Date();
+            const parseDate = (dStr) => {
+                const parts = dStr.split(' ')[0].split('/');
+                return new Date(parts[2]-543, parts[1]-1, parts[0]);
+            }
+            
+            const calc = (filterFn) => orders.filter(o => filterFn(parseDate(o.date))).reduce((s, o) => s + o.price, 0);
+
+            document.getElementById('sales-day').innerText = `฿${calc(d => d.toDateString() === now.toDateString())}`;
+            document.getElementById('sales-week').innerText = `฿${calc(d => (now - d) / 86400000 <= 7)}`;
+            document.getElementById('sales-month').innerText = `฿${calc(d => d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear())}`;
+            document.getElementById('sales-year').innerText = `฿${calc(d => d.getFullYear() === now.getFullYear())}`;
+
+            const adminList = document.getElementById('admin-menu-list');
+            adminList.innerHTML = menu.map(m => `
+                <div class="bg-white p-5 rounded-[28px] border border-zinc-100 flex justify-between items-center shadow-sm">
+                    <div>
+                        <p class="font-bold text-sm text-zinc-800">${m.name}</p>
+                        <p class="text-[10px] font-bold text-moss opacity-60">ร:฿${m.pHot} | ย:฿${m.pCold} | ป:฿${m.pBlend}</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="editMenu(${m.id})" class="p-2 bg-zinc-50 text-zinc-400 rounded-xl"><i data-lucide="edit-3" class="w-4 h-4"></i></button>
+                        <button onclick="deleteMenu(${m.id})" class="p-2 bg-red-50 text-red-400 rounded-xl"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function editMenu(id) {
+            const m = menu.find(i => i.id === id);
+            m.name = prompt("ชื่อเมนู:", m.name) || m.name;
+            m.pHot = parseInt(prompt("ราคาร้อน:", m.pHot)) || 0;
+            m.pCold = parseInt(prompt("ราคาเย็น:", m.pCold)) || 0;
+            m.pBlend = parseInt(prompt("ราคาปั่น:", m.pBlend)) || 0;
+            save(); renderMenu(); updateAdminDashboard();
+        }
+
+        function addNewMenuItem() {
+            const name = prompt("ชื่อเมนูใหม่:");
+            if(!name) return;
+            const cat = confirm("เป็นเมนูกาแฟใช่ไหม?") ? 'coffee' : 'other';
+            menu.push({ id: Date.now(), name, cat, pHot: 25, pCold: 30, pBlend: 35, img: '' });
+            save(); renderMenu(); updateAdminDashboard();
+        }
+
+        function deleteMenu(id) { if(confirm('ลบเมนูนี้ถาวร?')) { menu = menu.filter(m => m.id !== id); save(); renderMenu(); updateAdminDashboard(); } }
+
+        // --- 6. UTILS ---
+        function showTab(t) {
+            document.getElementById('page-menu').classList.toggle('hidden', t !== 'menu');
+            document.getElementById('page-orders').classList.toggle('hidden', t !== 'orders');
+            document.getElementById('btn-menu').classList.toggle('tab-active', t === 'menu');
+            document.getElementById('btn-orders').classList.toggle('tab-active', t === 'orders');
+            if (t === 'menu') document.getElementById('btn-orders').classList.add('text-zinc-400');
+            else document.getElementById('btn-menu').classList.add('text-zinc-400');
+        }
+        function closeModal() { document.getElementById('order-modal').classList.add('hidden'); }
+        function closeAdmin() { document.getElementById('admin-panel').classList.add('hidden'); }
+        function clearHistory() { if(confirm('ลบประวัติในเครื่องนี้?')) { orders = []; save(); renderOrders(); } }
+        function save() {
+            localStorage.setItem('sobsoi_v4_menu', JSON.stringify(menu));
+            localStorage.setItem('sobsoi_v4_sales', JSON.stringify(orders));
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
